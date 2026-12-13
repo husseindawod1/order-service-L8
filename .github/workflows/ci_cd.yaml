@@ -6,7 +6,7 @@ on:
       - main
 
 env:
-  LAB8_IMAGE: ${{ secrets.DOCKER_USERNAME }}/${{ vars.DOCKER_IMAGE_NAME }}
+  IMAGE_NAME: ${{ secrets.DOCKER_USERNAME }}/${{ vars.DOCKER_IMAGE_NAME }}
   TEST_IMAGE: ${{ secrets.DOCKER_USERNAME }}/${{ vars.DOCKER_IMAGE_NAME }}-test-${{ github.run_id }}
 
 concurrency:
@@ -34,8 +34,7 @@ jobs:
 
       - name: Build and push the test image
         run: |
-          docker pull "$LAB8_IMAGE" || true
-          docker build --cache-from "$LAB8_IMAGE" -t "$TEST_IMAGE" .
+          docker build -t "$TEST_IMAGE" .
           docker push "$TEST_IMAGE"
 
   Test:
@@ -61,11 +60,11 @@ jobs:
           username: ${{ secrets.DOCKER_USERNAME }}
           password: ${{ secrets.DOCKER_PASSWORD }}
 
-      - name: Publish the tested image under the Lab 8 tag
+      - name: Publish the tested image
         run: |
           docker pull "$TEST_IMAGE"
-          docker tag "$TEST_IMAGE" "$LAB8_IMAGE"
-          docker push "$LAB8_IMAGE"
+          docker tag "$TEST_IMAGE" "$IMAGE_NAME"
+          docker push "$IMAGE_NAME"
 
   Deploy:
     runs-on: ubuntu-latest
@@ -79,7 +78,7 @@ jobs:
         run: |
           echo "$KUBE_CONFIG_DATA" | base64 -d > kubeconfig
           export KUBECONFIG=kubeconfig
-          kubectl set image "deployment/$DEPLOYMENT_NAME" "$CONTAINER_NAME=$LAB8_IMAGE"
+          kubectl set image "deployment/$DEPLOYMENT_NAME" "$CONTAINER_NAME=$IMAGE_NAME"
           kubectl rollout restart "deployment/$DEPLOYMENT_NAME"
 
       - name: Verify Deployment
